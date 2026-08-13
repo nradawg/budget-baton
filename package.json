@@ -1,0 +1,17 @@
+{
+  "name": "budget-baton",
+  "version": "0.1.0",
+  "description": "Hand a spend budget across a delegation boundary so sender and receiver never both hold the remainder: escrowed grants, keyed operations, refunds that stay correct when the return path is retried.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": { "build": "tsc", "prepack": "npm run build", "test": "vitest run" },
+  "keywords": ["budget", "ledger", "idempotency", "agents", "cost-control", "delegation"],
+  "author": "Nick Raddon",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/nradawg/budget-baton.git" },
+  "engines": { "node": ">=18" },
+  "devDependencies": { "@types/node": "^26.1.2", "typescript": "^5.5.0", "vitest": "^2.0.0" }
+}
