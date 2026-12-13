@@ -109,6 +109,27 @@ totalSpent + rootAvailable + heldByOpenGrants === cap
 
 `audit()` recomputes that from the grant tree, compares it against the cached figures, and throws `LedgerCorruptError` listing every discrepancy. It runs before and after every operation, so a ledger whose numbers have stopped adding up refuses to answer questions rather than answering wrongly. The library's own tests corrupt an internal figure and assert the refusal, because an invariant nobody has seen fail is an invariant nobody has tested.
 
+## Charging a real model call
+
+Provider `usage` blocks can be fed in directly. Prices are never built in: you pass rates in the unit the ledger meters.
+
+```ts
+import { openBudget, meteredCall, usageFrom, costOf } from 'budget-baton';
+
+const ledger = openBudget({ cap: 5_000_000 });                         // micro-dollars, for example
+const rates = { input: IN, output: OUT, cacheRead: CR, cacheCreation: CW };   // your rates, ledger units per 1M tokens
+
+const { result, charged, overrun } = await meteredCall(ledger, {
+  from: worker.report().id,        // omit to draw from the root
+  reserve: 50_000,                 // escrowed before the call; refused up front if not available
+  key: 'turn-17',
+  run: () => client.messages.create({ /* ... */ }),
+  cost: (r) => costOf(usageFrom(r), rates),
+});
+```
+
+`usageFrom` accepts Anthropic Messages usage (including `cache_read_input_tokens` and `cache_creation_input_tokens`), OpenAI Chat Completions and Responses usage (cached tokens are split out of the input count), and Vercel AI SDK usage. `costOf` rounds up to a whole unit. If `run` throws, the escrow is returned in full. If the real cost exceeds the reserve, the ledger records the reserve and `overrun` reports the difference, because the provider has already billed it. `meteredCall` does not replay a finished call for a repeated key: it throws, since the first call's result was not stored.
+
 ## Known limitations
 
 **The ledger is in process and authoritative.** Sender and receiver must reach the same `BudgetLedger` instance. Envelopes serialize, the ledger does not. Spreading this across processes means putting the grant tree behind a store with compare and set semantics; the idempotency keys and the replace-the-value settlement are the parts that make that safe, but the storage layer is not written here.
@@ -127,7 +148,7 @@ totalSpent + rootAvailable + heldByOpenGrants === cap
 
 ```bash
 npm install
-npm test   # 91 tests: escrow, retried returns, key conflicts, envelope tampering, conservation
+npm test   # 107 tests: usage adapters, metered calls, escrow, retried returns, key conflicts, envelope tampering, conservation
 ```
 
 The suite includes the two implementations this library replaces, written out and asserted to overrun, so the failure is visible rather than described.

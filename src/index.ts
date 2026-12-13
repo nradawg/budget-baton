@@ -55,3 +55,6 @@ import { BudgetLedger, type LedgerOptions } from './ledger.js';
 export function openBudget(options: LedgerOptions): BudgetLedger {
   return new BudgetLedger(options);
 }
+
+export { costOf, meteredCall, usageFrom } from './usage.js';
+export type { MeteredCallRequest, MeteredCallResult, TokenRates, TokenUsage, UsageSource } from './usage.js';
